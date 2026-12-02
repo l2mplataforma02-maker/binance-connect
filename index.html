@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><title>Conectar Binance</title></head>
+<body>
+
+<div id="login">
+  <h2>Entrar</h2>
+  <input id="email" placeholder="E-mail"><br>
+  <input id="senha" type="password" placeholder="Senha"><br>
+  <button id="entrar">Entrar</button>
+</div>
+
+<div id="app" style="display:none">
+  <h2>Conectar Binance</h2>
+  <input id="label" placeholder="Apelido"><br>
+  <input id="apiKey" placeholder="API Key"><br>
+  <input id="apiSecret" type="password" placeholder="API Secret"><br>
+  <button id="conectar">Conectar</button>
+  <button id="sair">Sair</button>
+</div>
+
+<p id="resultado"></p>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const supabase = createClient(
+  'https://tnsczpdueftwpgxdadtl.supabase.co',
+  'sb_publishable_CkktshwPj86CKRFVG6iLSQ_fzISXVFv'
+);
+
+const out = document.getElementById('resultado');
+const loginDiv = document.getElementById('login');
+const appDiv = document.getElementById('app');
+
+function mostrar(logado) {
+  loginDiv.style.display = logado ? 'none' : 'block';
+  appDiv.style.display = logado ? 'block' : 'none';
+}
+
+supabase.auth.getSession().then(({ data }) => mostrar(!!data.session));
+supabase.auth.onAuthStateChange((_event, session) => mostrar(!!session));
+
+document.getElementById('entrar').onclick = async () => {
+  const { error } = await supabase.auth.signInWithPassword({
+    email: document.getElementById('email').value,
+    password: document.getElementById('senha').value,
+  });
+  out.textContent = error ? 'Erro no login: ' + error.message : '';
+};
+
+document.getElementById('sair').onclick = async () => {
+  await supabase.auth.signOut();
+  out.textContent = '';
+};
+
+document.getElementById('conectar').onclick = async () => {
+  out.textContent = 'Testando...';
+  const { data, error } = await supabase.functions.invoke('binance-connect', {
+    body: {
+      label: document.getElementById('label').value,
+      apiKey: document.getElementById('apiKey').value,
+      apiSecret: document.getElementById('apiSecret').value,
+    },
+  });
+  if (error) {
+    const body = await error.context?.json().catch(() => ({}));
+    out.textContent = 'Erro: ' + (body?.message ?? error.message);
+  } else {
+    out.textContent = data.message;
+  }
+  document.getElementById('apiSecret').value = '';
+};
+</script>
+</body>
+</html>
